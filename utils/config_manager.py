@@ -100,6 +100,9 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "inactivity_timeout_seconds": 0.8,
         "rolling_window_seconds": 2.5,
     },
+    "hotkeys": {
+        "command_box": "Ctrl+Shift+Space",
+    },
 }
 
 

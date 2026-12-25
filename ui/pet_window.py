@@ -6,7 +6,7 @@ from typing import Optional
 
 from PySide6.QtCore import QPoint, QRect, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QGuiApplication, QPainter, QPen, QTransform
-from PySide6.QtWidgets import QMenu, QWidget
+from PySide6.QtWidgets import QMenu, QPushButton, QWidget
 
 from core.state_machine import CatState, CatStateMachine, Priority
 from ui.animation_controller import AnimationController
@@ -21,6 +21,7 @@ class PetWindow(QWidget):
     productivity_requested = Signal()
     quick_task_requested = Signal()
     report_card_requested = Signal()
+    command_box_requested = Signal()
     debug_overlay_toggled = Signal()
     dnd_toggled = Signal()
     cat_clipboard_action = Signal(str)
@@ -75,6 +76,17 @@ class PetWindow(QWidget):
         self._badge_timer.timeout.connect(self._clear_event_badge)
 
         self.setMouseTracking(True)
+        # Small sleek pixel trigger button in corner of cat frame (opens Command Box)
+        self._btn_cmd = QPushButton(">_", self)
+        self._btn_cmd.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._btn_cmd.setGeometry(4, 4, 22, 16)
+        self._btn_cmd.setToolTip("Open Command Box (Ctrl+Shift+Space)")
+        self._btn_cmd.setStyleSheet(
+            "QPushButton { background: rgba(253, 246, 227, 175); color: #231F20; border: 1px solid rgba(35, 31, 32, 160); "
+            "font-family: Consolas; font-size: 7pt; font-weight: bold; padding: 0px; }"
+            "QPushButton:hover { background: #F4A261; border: 1px solid #231F20; }"
+        )
+        self._btn_cmd.clicked.connect(self.command_box_requested.emit)
         self._anim.frame_updated.connect(self.update)
         if self._effects is not None:
             self._effects.visual_updated.connect(self.update)
@@ -357,6 +369,7 @@ class PetWindow(QWidget):
 
     def _show_context_menu(self, global_pos: QPoint) -> None:
         menu = QMenu(self)
+        cmd_action = menu.addAction("Command Box...")
         hub_action = menu.addAction("Productivity Hub...")
         task_action = menu.addAction("Add Task...")
         report_action = menu.addAction("Daily Report Card...")
@@ -378,7 +391,9 @@ class PetWindow(QWidget):
         exit_action = menu.addAction("Exit")
 
         chosen = menu.exec(global_pos)
-        if chosen == hub_action:
+        if chosen == cmd_action:
+            self.command_box_requested.emit()
+        elif chosen == hub_action:
             self.productivity_requested.emit()
         elif chosen == task_action:
             self.quick_task_requested.emit()

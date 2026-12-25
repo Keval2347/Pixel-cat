@@ -81,6 +81,7 @@ class ActivityMonitor(QObject):
         environment_monitor: Optional[EnvironmentMonitor] = None,
         adaptive_prefs: Optional[AdaptivePreferences] = None,
         click_inspector: Optional[Callable[[int, int], str]] = None,
+        db=None,
         parent: Optional[QObject] = None,
     ) -> None:
         super().__init__(parent)
@@ -110,6 +111,7 @@ class ActivityMonitor(QObject):
         self._reminders = ReminderManager(
             config=config,
             can_interrupt_fn=self._can_show_reminder,
+            db=db,
             parent=self,
         )
 
@@ -522,8 +524,20 @@ class ActivityMonitor(QObject):
     # ------------------------------------------------------------------
     # Thin Delegation Hooks (preserved for existing callers & unit tests)
     # ------------------------------------------------------------------
-    def start_alert_pester(self, alert_id: str) -> None:
-        self._motion.start_alert_pester(alert_id, self._sleep.is_sleeping, self._sleep.wake_up)
+    @property
+    def reminders(self) -> ReminderManager:
+        return self._reminders
+
+    def set_alert_freeze_checker(self, fn: Optional[Callable[[], bool]]) -> None:
+        self._motion.set_alert_freeze_checker(fn)
+
+    def start_alert_pester(self, alert_id: str, priority_level: str = "high") -> None:
+        self._motion.start_alert_pester(
+            alert_id,
+            self._sleep.is_sleeping,
+            self._sleep.wake_up,
+            priority_level=priority_level,
+        )
 
     def stop_alert_pester(self, alert_id: str) -> None:
         self._motion.stop_alert_pester(alert_id)

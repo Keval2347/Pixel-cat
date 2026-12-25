@@ -62,7 +62,7 @@ def test_v2_migration_preserves_v1_data(tmp_path: Path) -> None:
 
     # Re-open with DatabaseManager -> auto-migrates without losing v1 data
     db = DatabaseManager(db_path)
-    assert db.get_schema_version() == 3
+    assert db.get_schema_version() == 4
     row = db.query_one("SELECT title FROM tasks WHERE title = 'Old task'")
     assert row is not None and row["title"] == "Old task"
     tbl = db.query_one(

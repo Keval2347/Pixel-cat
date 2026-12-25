@@ -47,3 +47,16 @@ class CalendarEvent:
     source: str = "manual"                  # manual | ics
     uid: Optional[str] = None
     created_at: str = ""
+
+
+@dataclass
+class CustomReminder:
+    id: Optional[int]
+    text: str
+    due_at: str                             # YYYY-MM-DDTHH:MM:SS
+    priority: str = "normal"                # low | normal | high
+    status: str = "pending"                 # pending | done | cancelled
+    snoozed_until: Optional[str] = None
+    missed_notified: bool = False
+    created_at: str = ""
+    updated_at: str = ""

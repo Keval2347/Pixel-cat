@@ -14,6 +14,7 @@ class TrayManager(QObject):
     """Manages the Windows system tray icon and its Show/Hide, Settings, Exit menu."""
 
     toggle_visibility_requested = Signal()
+    command_box_requested = Signal()
     productivity_requested = Signal()
     quick_task_requested = Signal()
     report_card_requested = Signal()
@@ -32,6 +33,7 @@ class TrayManager(QObject):
         self._tray.setToolTip("Pixel Cat")
 
         self._menu = QMenu()
+        self._cmd_action = QAction("Command Box...", self)
         self._hub_action = QAction("Productivity Hub...", self)
         self._task_action = QAction("Quick Add Task...", self)
         self._report_action = QAction("Daily Report Card...", self)
@@ -43,6 +45,7 @@ class TrayManager(QObject):
         self._settings_action = QAction("Settings...", self)
         self._exit_action = QAction("Exit", self)
 
+        self._menu.addAction(self._cmd_action)
         self._menu.addAction(self._hub_action)
         self._menu.addAction(self._task_action)
         self._menu.addAction(self._report_action)
@@ -56,6 +59,7 @@ class TrayManager(QObject):
 
         self._tray.setContextMenu(self._menu)
 
+        self._cmd_action.triggered.connect(self.command_box_requested.emit)
         self._hub_action.triggered.connect(self.productivity_requested.emit)
         self._task_action.triggered.connect(self.quick_task_requested.emit)
         self._report_action.triggered.connect(self.report_card_requested.emit)

@@ -31,29 +31,45 @@ def _ensure_qapp() -> QApplication:
     return app
 
 
-def test_alert_mode_keeps_cat_and_bubble_stationary_for_clicking(tmp_path: Path) -> None:
+def test_alert_mode_priority_speeds_hover_freeze_and_button_labels(tmp_path: Path) -> None:
     _ensure_qapp()
     cfg = ConfigManager(tmp_path / "settings.json")
     sm = CatStateMachine()
     am = ActivityMonitor(cfg, sm, lambda: QRect(300, 300, 128, 146))
     bubble = SpeechBubble()
 
+    frozen = [False]
+    am.set_alert_freeze_checker(lambda: frozen[0])
+
     moved_positions: list[tuple[int, int]] = []
     am.move_to_requested.connect(lambda x, y: moved_positions.append((x, y)))
 
-    bubble.show_important_alert("task_1", "High priority task: Finish lab", QRect(300, 300, 128, 146))
-    am.start_alert_pester("task_1")
-    for _ in range(25):
+    # 1. Balanced patrol stays within tight readable zone when cursor is away
+    bubble.show_important_alert(
+        "crem_1",
+        "Reminder: drink water",
+        QRect(300, 300, 128, 146),
+        priority_level="high",
+        ack_label="Done",
+    )
+    am.start_alert_pester("crem_1", priority_level="high")
+    for _ in range(15):
         am._motion.on_physics_tick()
+    assert len(moved_positions) > 0
+    assert all(abs(x - 300) <= 68 for x, _ in moved_positions)
+    assert bubble._btn_ack.text() == "Done"
 
-    # Horizontal position never darts away so Snooze / Got it stay readable & clickable
-    assert moved_positions == []
-    assert bubble.isVisible() and bubble._btn_row.isVisible()
+    # 2. Hovering near bubble/cat freezes motion immediately so clicking Done/Snooze never misses
+    count_before_freeze = len(moved_positions)
+    frozen[0] = True
+    for _ in range(10):
+        am._motion.on_physics_tick()
+    assert len(moved_positions) == count_before_freeze
 
     acked: list[str] = []
     bubble.alert_acknowledged.connect(acked.append)
     bubble._btn_ack.click()
-    assert acked == ["task_1"]
+    assert acked == ["crem_1"]
     assert not bubble.isVisible()
 
     bubble.close()

@@ -25,6 +25,25 @@ Lightweight, offline, privacy-preserving retro pixel-art desktop companion for W
   - **Local Calendar** with `.ics` import and timed reminders.
   - **Laptop Health Monitor** (battery, CPU, RAM, disk, optional temperature sensors).
   - **Live Statistics** tracking Digital Wellbeing (active screen time, idle/timeout time, active streak, breaks/sleeps), focus minutes, and daily tasks in SQLite.
+- **Offline Command Box (`Ctrl+Shift+Space`):** Quick command palette opened via global shortcut (customizable in Settings), tray menu, or the `>_` button near the cat.
+
+---
+
+## Command Box Commands (100% Offline, Pattern-Matched)
+
+Open the Command Box anytime using **`Ctrl+Shift+Space`** (configurable in **Settings → General → Command Box shortcut**), **Tray → Command Box...**, or the **`>_`** button on Pixel Cat (`Enter` runs, `Esc` closes):
+
+| Category | Example Commands |
+| --- | --- |
+| **Help** | `help`, `?` |
+| **Timed Reminders** | `remind me in 15 min to drink water`, `remind me in 1 hr to take a break`, `remind me at 6:30 pm to call home` |
+| **Manage Reminders** | `show reminders`, `cancel reminder`, `cancel reminder water` *(always asks Yes/No confirmation)* |
+| **Pomodoro Timer** | `start pomodoro`, `start pomodoro 30 min`, `start break`, `pause`, `resume`, `skip`, `stop`, `focus status`, `add 5 min` |
+| **Tasks** | `add task revise DSA high`, `show tasks`, `overdue tasks`, `complete task DSA`, `delete task DSA` *(asks Yes/No confirmation)* |
+| **Calendar & Reports** | `show my report`, `show stats`, `show calendar`, `add event Demo at 5:00 pm`, `exam countdown`, `laptop status`, `what time is it` |
+| **Cat Controls** | `viva`, `chai break`, `personality playful` (`friendly`/`lazy`/`playful`/`sarcastic`), `dnd on`/`dnd off`, `sleep`, `wake up`, `settings` |
+
+> Reminders are saved in SQLite (`custom_reminders`), survive restarts, fire missed alerts once on next startup, and show **`Done`** and **`Snooze`** buttons. Global hotkey registration uses Windows `RegisterHotKey` (`WM_HOTKEY`) — nothing typed outside the Command Box is read or recorded.
 
 ---
 

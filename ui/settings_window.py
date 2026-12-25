@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Optional
 
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -12,6 +13,7 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
+    QKeySequenceEdit,
     QLabel,
     QLineEdit,
     QPushButton,
@@ -150,6 +152,18 @@ class SettingsWindow(QDialog):
         quiet_row.addWidget(self._edit_quiet_end)
         quiet_row.addStretch()
         form.addRow("Quiet hours (HH:MM):", quiet_row)
+
+        hk_row = QHBoxLayout()
+        self._edit_cmd_hotkey = QKeySequenceEdit(tab_general)
+        self._edit_cmd_hotkey.setMaximumSequenceLength(1)
+        btn_hk_reset = QPushButton("Reset", tab_general)
+        btn_hk_reset.clicked.connect(
+            lambda: self._edit_cmd_hotkey.setKeySequence(QKeySequence("Ctrl+Shift+Space"))
+        )
+        hk_row.addWidget(self._edit_cmd_hotkey)
+        hk_row.addWidget(btn_hk_reset)
+        form.addRow("Command Box shortcut:", hk_row)
+
         gen_layout.addWidget(timing_box)
         tabs.addTab(tab_general, "General")
 
@@ -313,6 +327,9 @@ class SettingsWindow(QDialog):
         self._chk_quiet.setChecked(bool(self._config.get("reminders", "quiet_hours_enabled", True)))
         self._edit_quiet_start.setText(str(self._config.get("reminders", "quiet_hours_start", "22:00")))
         self._edit_quiet_end.setText(str(self._config.get("reminders", "quiet_hours_end", "07:00")))
+        self._edit_cmd_hotkey.setKeySequence(
+            QKeySequence(str(self._config.get("hotkeys", "command_box", "Ctrl+Shift+Space")))
+        )
 
         # Phase 3
         self._spin_focus_min.setValue(max(1, int(self._config.get("focus", "focus_minutes", 25))))
@@ -408,6 +425,12 @@ class SettingsWindow(QDialog):
                 "privacy": {
                     "system_monitoring_enabled": self._chk_sys_mon.isChecked(),
                     "store_productivity_history": self._chk_store_hist.isChecked(),
+                },
+                "hotkeys": {
+                    "command_box": self._edit_cmd_hotkey.keySequence().toString(
+                        QKeySequence.SequenceFormat.PortableText
+                    ).strip()
+                    or "Ctrl+Shift+Space",
                 },
             }
         )

@@ -110,6 +110,15 @@ class BehaviorConfig:
     alert_repeat_interval_s: float = 180.0
     alert_snooze_duration_s: float = 300.0
     alert_pester_speed_px: float = 9.5
+    alert_speed_low_px: float = 0.8
+    alert_speed_normal_px: float = 1.6
+    alert_speed_high_px: float = 2.6
+    alert_speed_critical_px: float = 3.4
+    alert_patrol_low_px: int = 24
+    alert_patrol_normal_px: int = 44
+    alert_patrol_high_px: int = 64
+    alert_patrol_critical_px: int = 84
+    alert_hover_freeze_margin_px: int = 50
 
     # Event bus throttling (seconds)
     click_near_radius_px: int = 160

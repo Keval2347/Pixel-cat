@@ -253,7 +253,14 @@ class ProductivityManager(QObject):
         prefix = "Overdue task: " if is_overdue else ("High priority task: " if task.priority == "high" else "Task reminder: ")
         text = f"{prefix}{task.title}"
         if task.priority == "high" or is_overdue:
-            self._notify.send_important(f"task_{task.id}", text, effect_hint="exclamation")
+            plevel = "high"
+            self._notify.send_important(
+                f"task_{task.id}",
+                text,
+                effect_hint="exclamation",
+                priority_level=plevel,
+                ack_label="Got it",
+            )
         else:
             self._notify.send(
                 text,
@@ -272,6 +279,8 @@ class ProductivityManager(QObject):
             f"event_{ev.id}",
             f"Scheduled ({ev.start_time}): {ev.title}",
             effect_hint="exclamation",
+            priority_level="normal",
+            ack_label="Got it",
         )
 
     def _on_system_alert(self, alert_type: str, short_msg: str, severity: str) -> None:
@@ -279,7 +288,13 @@ class ProductivityManager(QObject):
             self._mood.transition(Mood.SURPRISED, intensity=0.95, force=True)
             self._safe_set_state(CatState.ALERT, duration_ms=5000)
             self._effects.show_effect("exclamation", 2000)
-            self._notify.send_important(f"sys_{alert_type}", short_msg, effect_hint="exclamation")
+            self._notify.send_important(
+                f"sys_{alert_type}",
+                short_msg,
+                effect_hint="exclamation",
+                priority_level="critical",
+                ack_label="Got it",
+            )
         elif alert_type == "battery_low":
             self._mood.transition(Mood.SAD, intensity=0.75)
             self._safe_set_state(CatState.CONCERNED, duration_ms=2800)

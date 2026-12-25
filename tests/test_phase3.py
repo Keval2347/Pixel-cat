@@ -24,7 +24,7 @@ def _ensure_qapp() -> QApplication:
 
 def test_database_migrations_backup_and_export(tmp_path: Path) -> None:
     db = DatabaseManager(tmp_path / "test.db")
-    assert db.get_schema_version() == 3
+    assert db.get_schema_version() == 4
 
     backup_path = db.backup_to(tmp_path / "backup.db")
     assert backup_path.exists()

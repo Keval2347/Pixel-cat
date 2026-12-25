@@ -1,7 +1,7 @@
 {
   "window": {
-    "x": 132,
-    "y": 542,
+    "x": 614,
+    "y": 199,
     "scale": 4,
     "visible": true
   },
@@ -46,7 +46,7 @@
     "unsolicited_frequency_minutes": 15
   },
   "focus": {
-    "focus_minutes": 40,
+    "focus_minutes": 5,
     "short_break_minutes": 5,
     "long_break_minutes": 15,
     "long_break_interval": 4,
@@ -90,5 +90,8 @@
   "typing": {
     "inactivity_timeout_seconds": 0.8,
     "rolling_window_seconds": 2.5
+  },
+  "hotkeys": {
+    "command_box": "Ctrl+Shift+Space"
   }
 }

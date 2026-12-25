@@ -60,6 +60,7 @@ class MotionController(QObject):
         behaviour_scheduler: Optional[BehaviourScheduler] = None,
         on_tired_sleep_fn: Optional[Callable[[], None]] = None,
         on_debug_update_fn: Optional[Callable[[], None]] = None,
+        alert_freeze_fn: Optional[Callable[[], bool]] = None,
         parent: Optional[QObject] = None,
     ) -> None:
         super().__init__(parent)
@@ -74,6 +75,7 @@ class MotionController(QObject):
         self._scheduler = behaviour_scheduler
         self._on_tired_sleep = on_tired_sleep_fn
         self._emit_debug = on_debug_update_fn
+        self._alert_freeze_fn = alert_freeze_fn
 
         self.motion_mode: str = "none"
         self.target_point: Optional[QPoint] = None
@@ -94,6 +96,8 @@ class MotionController(QObject):
         self._follow_tired_limit_s: float = 30.0
         self._active_alert_ids: set[str] = set()
         self._alert_dir: int = 1
+        self._alert_origin_x: float = 0.0
+        self._alert_priority: str = "high"
 
         self.physics_timer = QTimer(self)
         self.physics_timer.setInterval(max(15, self._bcfg.physics_fps_ms))
@@ -282,13 +286,34 @@ class MotionController(QObject):
         if self._sm.request_state(CatState.WALKING, Priority.FOLLOW):
             self.physics_timer.start()
 
-    def start_alert_pester(self, alert_id: str, is_sleeping: bool, wake_fn: Callable[[], None]) -> None:
+    def _alert_speed_and_patrol(self) -> tuple[float, int]:
+        prio = self._alert_priority
+        if prio == "low":
+            return self._bcfg.alert_speed_low_px, self._bcfg.alert_patrol_low_px
+        if prio == "normal":
+            return self._bcfg.alert_speed_normal_px, self._bcfg.alert_patrol_normal_px
+        if prio == "critical":
+            return self._bcfg.alert_speed_critical_px, self._bcfg.alert_patrol_critical_px
+        return self._bcfg.alert_speed_high_px, self._bcfg.alert_patrol_high_px
+
+    def set_alert_freeze_checker(self, fn: Optional[Callable[[], bool]]) -> None:
+        self._alert_freeze_fn = fn
+
+    def start_alert_pester(
+        self,
+        alert_id: str,
+        is_sleeping: bool,
+        wake_fn: Callable[[], None],
+        priority_level: str = "high",
+    ) -> None:
         self._active_alert_ids.add(alert_id)
         if is_sleeping:
             wake_fn()
         self.init_float_pos()
+        self._alert_origin_x = float(self._pos_fx or 0.0)
+        self._alert_priority = priority_level if priority_level in ("low", "normal", "high", "critical") else "high"
         self.motion_mode = "alert"
-        self.running_changed.emit(False)
+        self.running_changed.emit(self._alert_priority in ("high", "critical"))
         self._sm.request_state(CatState.ALERT, Priority.ALERT, force=True)
         self.physics_timer.start()
 
@@ -336,9 +361,31 @@ class MotionController(QObject):
             if not self._active_alert_ids or self._sm.state != CatState.ALERT:
                 self.stop_motion()
                 return
-            # Stay anchored horizontally so the SpeechBubble & Snooze/Got-it buttons are easy to read and click
-            bounce = abs(math.sin(now * 5.0)) * 0.08
-            self.physics_updated.emit(0.0, bounce, 0.0, -abs(math.sin(now * 5.0)) * 2.0, 0.0)
+            # Pause smoothly when mouse hovers over bubble/cat so clicking Done/Snooze/Got-it never misses
+            if self._alert_freeze_fn is not None and self._alert_freeze_fn():
+                self.running_changed.emit(False)
+                self.physics_updated.emit(0.0, 0.0, 0.0, 0.0, 0.0)
+                return
+            speed, patrol = self._alert_speed_and_patrol()
+            bounds = self.virtual_desktop_bounds()
+            cat_w = self._get_cat_rect().width()
+            min_x = max(float(bounds.left() + 8), self._alert_origin_x - patrol)
+            max_x = min(float(bounds.right() - cat_w - 8), self._alert_origin_x + patrol)
+            if speed > 0.0 and max_x > min_x + 4.0:
+                nx = self._pos_fx + speed * self._alert_dir
+                if nx <= min_x or nx >= max_x:
+                    self._alert_dir *= -1
+                    self._skid_until = now + 0.14
+                    nx = max(min_x, min(nx, max_x))
+                self._pos_fx = nx
+                self.facing_changed.emit(self._alert_dir < 0)
+                self.running_changed.emit(self._alert_priority in ("high", "critical"))
+                bounce = abs(math.sin(now * 9.0)) * 0.12
+                self.physics_updated.emit(min(1.0, speed / 4.0), bounce, 1.0 if now < self._skid_until else 0.0, -abs(math.sin(now * 9.0)) * 3.0, 0.0)
+                self.move_to_requested.emit(int(round(self._pos_fx)), int(round(self._pos_fy)))
+            else:
+                bounce = abs(math.sin(now * 5.0)) * 0.08
+                self.physics_updated.emit(0.0, bounce, 0.0, -abs(math.sin(now * 5.0)) * 2.0, 0.0)
             return
 
         if self.motion_mode == "follow":

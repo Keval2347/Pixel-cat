@@ -9,6 +9,34 @@ from PySide6.QtGui import QColor, QFont, QGuiApplication, QPainter, QPen
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 
+PRIORITY_PALETTES: dict[str, dict[str, tuple[int, int, int, int] | str]] = {
+    "low": {
+        "bg": (240, 249, 255, 252),
+        "border": (59, 130, 246, 255),
+        "btn_bg": "#BFDBFE",
+        "btn_hover": "#93C5FD",
+    },
+    "normal": {
+        "bg": (255, 247, 230, 252),
+        "border": (217, 119, 6, 255),
+        "btn_bg": "#FDE68A",
+        "btn_hover": "#FCD34D",
+    },
+    "high": {
+        "bg": (255, 235, 230, 252),
+        "border": (220, 38, 38, 255),
+        "btn_bg": "#FCA5A5",
+        "btn_hover": "#F87171",
+    },
+    "critical": {
+        "bg": (254, 222, 222, 254),
+        "border": (185, 28, 28, 255),
+        "btn_bg": "#F87171",
+        "btn_hover": "#EF4444",
+    },
+}
+
+
 class SpeechBubble(QWidget):
     """Frameless, non-focus-stealing pixel-style speech bubble."""
 
@@ -28,6 +56,7 @@ class SpeechBubble(QWidget):
 
         self._active_alert_id: Optional[str] = None
         self._is_persistent = False
+        self._priority_level = "normal"
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(12, 10, 12, 14)
@@ -99,18 +128,36 @@ class SpeechBubble(QWidget):
         self.raise_()
         self._hide_timer.start(max(1500, duration_ms))
 
-    def show_important_alert(self, alert_id: str, text: str, anchor_rect: QRect) -> None:
-        """Display persistent alert with Snooze / Got it buttons until acknowledged."""
+    def show_important_alert(
+        self,
+        alert_id: str,
+        text: str,
+        anchor_rect: QRect,
+        priority_level: str = "high",
+        ack_label: str = "Got it",
+    ) -> None:
+        """Display priority-colored persistent alert with Snooze and Done / Got it buttons."""
         self._hide_timer.stop()
         self._active_alert_id = alert_id
         self._is_persistent = True
+        self._priority_level = priority_level if priority_level in PRIORITY_PALETTES else "high"
+        pal = PRIORITY_PALETTES[self._priority_level]
+        btn_style = (
+            f"QPushButton {{ background: {pal['btn_bg']}; color: #231F20; border: 1px solid #231F20; "
+            f"padding: 2px 8px; font-family: Consolas; font-size: 8pt; font-weight: bold; }}"
+            f"QPushButton:hover {{ background: {pal['btn_hover']}; }}"
+        )
+        self._btn_snooze.setStyleSheet(btn_style)
+        self._btn_ack.setStyleSheet(btn_style)
+        self._btn_ack.setText(ack_label or "Got it")
         self._label.setText(text)
-        self.setMinimumWidth(200)
+        self.setMinimumWidth(210)
         self._btn_row.show()
         self.adjustSize()
         self._position_near(anchor_rect)
         self.show()
         self.raise_()
+        self.update()
 
     def _on_snooze(self) -> None:
         aid = self._active_alert_id
@@ -135,9 +182,15 @@ class SpeechBubble(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
 
         rect = self.rect().adjusted(1, 1, -2, -8)
-        bg = QColor(255, 235, 230, 252) if self._is_persistent else QColor(255, 250, 240, 248)
+        if self._is_persistent:
+            pal = PRIORITY_PALETTES.get(self._priority_level, PRIORITY_PALETTES["high"])
+            bg = QColor(*pal["bg"])  # type: ignore[arg-type]
+            border = QColor(*pal["border"])  # type: ignore[arg-type]
+        else:
+            bg = QColor(255, 250, 240, 248)
+            border = QColor(35, 31, 32, 255)
         painter.setBrush(bg)
-        painter.setPen(QPen(QColor(180, 40, 40, 255) if self._is_persistent else QColor(35, 31, 32, 255), 2))
+        painter.setPen(QPen(border, 2))
         painter.drawRect(rect)
 
         cx = self.width() // 2

@@ -163,8 +163,10 @@ class NotificationManager(QObject):
         text: str,
         effect_hint: str = "exclamation",
         now_monotonic: Optional[float] = None,
+        priority_level: str = "high",
+        ack_label: str = "Got it",
     ) -> bool:
-        """Emit a persistent important alert requiring Snooze or Got it."""
+        """Emit a persistent important alert requiring Snooze or Got it / Done."""
         if self.is_dnd():
             return False
         now = now_monotonic if now_monotonic is not None else time.monotonic()
@@ -175,6 +177,8 @@ class NotificationManager(QObject):
             "text": text,
             "effect_hint": effect_hint,
             "last_sent": now,
+            "priority_level": priority_level if priority_level in ("low", "normal", "high", "critical") else "high",
+            "ack_label": ack_label or "Got it",
         }
         # Show one important alert at a time so multiple alerts never overwrite before being read
         if self._displayed_alert_id is None or self._displayed_alert_id == alert_id:
@@ -183,6 +187,13 @@ class NotificationManager(QObject):
             self._active_until = now + 30.0
             self.important_alert_requested.emit(alert_id, text, effect_hint)
         return True
+
+    def get_alert_meta(self, alert_id: str) -> dict:
+        info = self._pending_important.get(alert_id, {})
+        return {
+            "priority_level": str(info.get("priority_level", "high")),
+            "ack_label": str(info.get("ack_label", "Got it")),
+        }
 
     def _promote_next_important(self, now: float) -> None:
         if self._displayed_alert_id is not None or self.is_dnd() or not self._pending_important:

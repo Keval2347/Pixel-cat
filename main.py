@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 
 from PySide6.QtCore import QTimer
+from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 
 from assets.generate_sprites import generate_all_assets
@@ -15,12 +16,15 @@ from core.adaptive_preferences import AdaptivePreferences
 from core.behaviour_memory import BehaviourMemory
 from core.behaviour_scheduler import BehaviourScheduler
 from core.calendar_manager import CalendarManager
+from core.command_executor import CommandExecutor
+from core.command_parser import CommandParser
 from core.dialogue_manager import DialogueManager
 from core.energy_manager import EnergyManager
 from core.environment_monitor import EnvironmentMonitor
 from core.event_bus import EventBus, EventPriority
 from core.focus_manager import FocusManager
 from core.fun_features import FunFeaturesManager
+from core.hotkey_manager import GlobalHotkeyManager
 from core.interaction_manager import InteractionManager
 from core.mood_engine import MoodEngine
 from core.movement_physics import MovementPhysics
@@ -35,6 +39,7 @@ from core.task_manager import TaskManager
 from core.wellbeing_manager import WellbeingManager
 from data.database import DatabaseManager
 from ui.animation_controller import AnimationController
+from ui.command_box import CommandBox
 from ui.debug_overlay import DebugOverlay
 from ui.effects_controller import EffectsController
 from ui.pet_window import PetWindow
@@ -171,6 +176,7 @@ def main() -> int:
         spatial_memory=spatial_memory,
         environment_monitor=env_monitor,
         adaptive_prefs=adaptive_prefs,
+        db=db,
     )
     monitor_ref[0] = activity_monitor
 
@@ -307,18 +313,62 @@ def main() -> int:
     def on_important_alert(alert_id: str, text: str, effect_hint: str) -> None:
         if effect_hint:
             effects_controller.show_effect(effect_hint, 2000)
+        meta = notification_mgr.get_alert_meta(alert_id)
         if pet_window.isVisible():
-            activity_monitor.start_alert_pester(alert_id)
-            speech_bubble.show_important_alert(alert_id, text, pet_window.geometry())
+            activity_monitor.start_alert_pester(alert_id, priority_level=meta["priority_level"])
+            speech_bubble.show_important_alert(
+                alert_id,
+                text,
+                pet_window.geometry(),
+                priority_level=meta["priority_level"],
+                ack_label=meta["ack_label"],
+            )
 
+    def is_cursor_near_alert() -> bool:
+        margin = behavior_cfg.alert_hover_freeze_margin_px
+        cursor_pt = QCursor.pos()
+        if speech_bubble.isVisible() and speech_bubble.geometry().adjusted(-margin, -margin, margin, margin).contains(cursor_pt):
+            return True
+        if pet_window.isVisible() and pet_window.geometry().adjusted(-margin, -margin, margin, margin).contains(cursor_pt):
+            return True
+        return False
+
+    activity_monitor.set_alert_freeze_checker(is_cursor_near_alert)
+
+    def on_custom_reminder_due(rem, is_missed: bool) -> None:
+        prefix = "Missed reminder: " if is_missed else "Reminder: "
+        notification_mgr.send_important(
+            f"crem_{rem.id}",
+            f"{prefix}{rem.text}",
+            effect_hint="exclamation",
+            priority_level=rem.priority or "normal",
+            ack_label="Done",
+        )
+
+    def on_alert_acked(aid: str) -> None:
+        if aid.startswith("crem_"):
+            try:
+                activity_monitor.reminders.complete_custom_reminder(int(aid.split("_", 1)[1]))
+            except ValueError:
+                pass
+        notification_mgr.acknowledge_alert(aid)
+
+    def on_alert_snoozed(aid: str) -> None:
+        if aid.startswith("crem_"):
+            try:
+                activity_monitor.reminders.snooze_custom_reminder(int(aid.split("_", 1)[1]), minutes=5)
+            except ValueError:
+                pass
+        notification_mgr.snooze_alert(aid)
+        adaptive_prefs.record_dialogue_dismissed()
+
+    activity_monitor.reminders.custom_reminder_due.connect(on_custom_reminder_due)
     notification_mgr.notify_requested.connect(on_central_notification)
     notification_mgr.important_alert_requested.connect(on_important_alert)
     notification_mgr.important_alert_resolved.connect(activity_monitor.stop_alert_pester)
 
-    speech_bubble.alert_acknowledged.connect(notification_mgr.acknowledge_alert)
-    speech_bubble.alert_snoozed.connect(
-        lambda aid: (notification_mgr.snooze_alert(aid), adaptive_prefs.record_dialogue_dismissed())
-    )
+    speech_bubble.alert_acknowledged.connect(on_alert_acked)
+    speech_bubble.alert_snoozed.connect(on_alert_snoozed)
 
     activity_monitor.speech_requested.connect(
         lambda text, dur: notification_mgr.send(text, priority=NotifyPriority.LOW, duration_ms=dur)
@@ -436,10 +486,59 @@ def main() -> int:
     def open_report_card() -> None:
         DailyReportCardDialog(focus_mgr, task_mgr, wellbeing_mgr).exec()
 
+    def apply_toggle_cat(visible: bool) -> None:
+        pet_window.setVisible(visible)
+        if not visible:
+            speech_bubble.hide()
+            pomodoro_hud.hide()
+        tray.set_cat_visible(visible)
+        config.set("window", "visible", visible)
+
+    cmd_parser = CommandParser()
+    cmd_executor = CommandExecutor(
+        parser=cmd_parser,
+        config=config,
+        state_machine=state_machine,
+        effects=effects_controller,
+        reminders=activity_monitor.reminders,
+        focus=focus_mgr,
+        tasks=task_mgr,
+        calendar=calendar_mgr,
+        system=system_mon,
+        wellbeing=wellbeing_mgr,
+        personality=personality_mgr,
+        fun=fun_mgr,
+        notify_bubble_fn=lambda msg: notification_mgr.send(
+            msg,
+            priority=NotifyPriority.HIGH,
+            dedup_key="ui_event_cmd_reply",
+            dedup_cooldown_s=0.5,
+            duration_ms=4200,
+        ),
+        open_report_fn=lambda: QTimer.singleShot(50, open_report_card),
+        open_hub_fn=hub.open_tab,
+        open_settings_fn=lambda: QTimer.singleShot(50, open_settings),
+        toggle_cat_fn=apply_toggle_cat,
+        sleep_fn=lambda: activity_monitor._enter_sleep(0.0),
+        wake_fn=activity_monitor._wake_up,
+        sync_overlays_fn=sync_overlays,
+        apply_personality_fn=personality_mgr.set_personality,
+    )
+    command_box = CommandBox(cmd_executor)
+    hotkey_mgr = GlobalHotkeyManager()
+
+    def open_command_box() -> None:
+        shortcut = str(config.get("hotkeys", "command_box", "Ctrl+Shift+Space"))
+        anchor = pet_window.geometry() if pet_window.isVisible() else None
+        command_box.open_near(anchor, shortcut_hint=shortcut)
+
+    hotkey_mgr.activated.connect(open_command_box)
+
     def on_settings_saved() -> None:
         personality_mgr.set_personality(str(config.get("personality", "active", "friendly")))
         activity_monitor.apply_config()
         system_mon.apply_config()
+        hotkey_mgr.register_hotkey(str(config.get("hotkeys", "command_box", "Ctrl+Shift+Space")))
         sync_overlays()
 
     def on_reset_mood() -> None:
@@ -491,6 +590,7 @@ def main() -> int:
 
     hub.settings_requested.connect(open_settings)
 
+    tray.command_box_requested.connect(open_command_box)
     tray.productivity_requested.connect(lambda: hub.open_tab(0))
     tray.quick_task_requested.connect(open_quick_task)
     tray.report_card_requested.connect(open_report_card)
@@ -500,6 +600,7 @@ def main() -> int:
     tray.settings_requested.connect(open_settings)
     tray.exit_requested.connect(app.quit)
 
+    pet_window.command_box_requested.connect(open_command_box)
     pet_window.productivity_requested.connect(lambda: hub.open_tab(0))
     pet_window.quick_task_requested.connect(open_quick_task)
     pet_window.report_card_requested.connect(open_report_card)
@@ -511,6 +612,8 @@ def main() -> int:
 
     def cleanup() -> None:
         logger.info("Shutting down Pixel Cat...")
+        hotkey_mgr.stop()
+        command_box.hide()
         activity_monitor.stop()
         env_monitor.stop()
         fun_mgr.stop()
@@ -554,8 +657,10 @@ def main() -> int:
         calendar_mgr.start()
         system_mon.start()
         fun_mgr.start()
+        hotkey_mgr.register_hotkey(str(config.get("hotkeys", "command_box", "Ctrl+Shift+Space")))
         productivity_mgr.apply_exam_mood()
         sync_focus_mode()
+        QTimer.singleShot(1800, activity_monitor.reminders.check_missed_reminders)
         if focus_mgr.status != "idle" and pet_window.isVisible():
             pomodoro_hud.update_timer(
                 focus_mgr.remaining_seconds(), focus_mgr.session_type, focus_mgr.status, pet_window.geometry()
