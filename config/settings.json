@@ -1,0 +1,88 @@
+{
+  "window": {
+    "x": 437,
+    "y": 549,
+    "scale": 4,
+    "visible": true
+  },
+  "features": {
+    "cursor_reactions": true,
+    "typing_reactions": true,
+    "reminders": true,
+    "time_greetings": true,
+    "petting_reactions": true,
+    "cursor_games": true,
+    "random_conversations": true,
+    "visual_effects": true,
+    "do_not_disturb": false,
+    "debug_overlay": false,
+    "adaptive_learning_enabled": true
+  },
+  "environment": {
+    "respect_fullscreen": true,
+    "lock_sleep_enabled": true
+  },
+  "spatial": {
+    "enabled": true
+  },
+  "behavior": {
+    "caret_offset_x_px": 56,
+    "follow_trigger_radius_px": 170,
+    "follow_tired_min_s": 20.0,
+    "follow_tired_max_s": 40.0,
+    "roam_across_all_monitors": true,
+    "roam_window_tops": true
+  },
+  "personality": {
+    "active": "friendly"
+  },
+  "dialogue": {
+    "unsolicited_frequency_minutes": 15
+  },
+  "focus": {
+    "focus_minutes": 40,
+    "short_break_minutes": 5,
+    "long_break_minutes": 15,
+    "long_break_interval": 4,
+    "auto_transition": true,
+    "focus_reminders": true
+  },
+  "tasks": {
+    "default_reminder_minutes": 10,
+    "reminders_enabled": true,
+    "default_priority": "high"
+  },
+  "system": {
+    "poll_interval_seconds": 8,
+    "battery_alerts": true,
+    "cpu_alerts": true,
+    "cpu_threshold": 85,
+    "ram_alerts": true,
+    "ram_threshold": 90,
+    "disk_alerts": true,
+    "temp_alerts": true
+  },
+  "calendar": {
+    "default_reminder_minutes": 15,
+    "reminders_enabled": true
+  },
+  "privacy": {
+    "system_monitoring_enabled": true,
+    "store_productivity_history": true
+  },
+  "idle": {
+    "sleepy_threshold_seconds": 30,
+    "sleep_threshold_seconds": 60,
+    "return_greeting_min_idle_seconds": 600
+  },
+  "reminders": {
+    "frequency_minutes": 45,
+    "quiet_hours_enabled": true,
+    "quiet_hours_start": "22:00",
+    "quiet_hours_end": "07:00"
+  },
+  "typing": {
+    "inactivity_timeout_seconds": 0.8,
+    "rolling_window_seconds": 2.5
+  }
+}

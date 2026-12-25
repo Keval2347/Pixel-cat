@@ -1,0 +1,295 @@
+{
+  "idle": {
+    "interval_ms": 420,
+    "loop": true,
+    "frames": [
+      "idle_0.png",
+      "idle_1.png",
+      "idle_2.png",
+      "idle_3.png"
+    ]
+  },
+  "blinking": {
+    "interval_ms": 140,
+    "loop": false,
+    "frames": [
+      "blinking_0.png",
+      "blinking_1.png",
+      "blinking_2.png"
+    ]
+  },
+  "happy": {
+    "interval_ms": 220,
+    "loop": true,
+    "frames": [
+      "happy_0.png",
+      "happy_1.png",
+      "happy_2.png",
+      "happy_3.png"
+    ]
+  },
+  "confused": {
+    "interval_ms": 380,
+    "loop": true,
+    "frames": [
+      "confused_0.png",
+      "confused_1.png"
+    ]
+  },
+  "surprised": {
+    "interval_ms": 240,
+    "loop": false,
+    "frames": [
+      "surprised_0.png",
+      "surprised_1.png"
+    ]
+  },
+  "typing": {
+    "interval_ms": 140,
+    "loop": true,
+    "frames": [
+      "typing_0.png",
+      "typing_1.png",
+      "typing_2.png",
+      "typing_3.png"
+    ]
+  },
+  "sleeping": {
+    "interval_ms": 550,
+    "loop": true,
+    "frames": [
+      "sleeping_0.png",
+      "sleeping_1.png",
+      "sleeping_2.png",
+      "sleeping_3.png"
+    ]
+  },
+  "waking": {
+    "interval_ms": 260,
+    "loop": false,
+    "frames": [
+      "waking_0.png",
+      "waking_1.png",
+      "waking_2.png",
+      "waking_3.png"
+    ]
+  },
+  "walking": {
+    "interval_ms": 200,
+    "loop": true,
+    "frames": [
+      "walking_0.png",
+      "walking_1.png",
+      "walking_2.png",
+      "walking_3.png"
+    ]
+  },
+  "dragging": {
+    "interval_ms": 200,
+    "loop": true,
+    "frames": [
+      "dragging_0.png",
+      "dragging_1.png"
+    ]
+  },
+  "greeting": {
+    "interval_ms": 240,
+    "loop": true,
+    "frames": [
+      "greeting_0.png",
+      "greeting_1.png",
+      "greeting_2.png"
+    ]
+  },
+  "concerned": {
+    "interval_ms": 450,
+    "loop": true,
+    "frames": [
+      "concerned_0.png",
+      "concerned_1.png"
+    ]
+  },
+  "excited": {
+    "interval_ms": 150,
+    "loop": true,
+    "frames": [
+      "excited_0.png",
+      "excited_1.png",
+      "excited_2.png",
+      "excited_3.png"
+    ]
+  },
+  "curious": {
+    "interval_ms": 340,
+    "loop": true,
+    "frames": [
+      "curious_0.png",
+      "curious_1.png"
+    ]
+  },
+  "relaxed": {
+    "interval_ms": 450,
+    "loop": true,
+    "frames": [
+      "relaxed_0.png",
+      "relaxed_1.png",
+      "relaxed_2.png"
+    ]
+  },
+  "sleepy": {
+    "interval_ms": 500,
+    "loop": true,
+    "frames": [
+      "sleepy_0.png",
+      "sleepy_1.png",
+      "sleepy_2.png"
+    ]
+  },
+  "sad": {
+    "interval_ms": 520,
+    "loop": true,
+    "frames": [
+      "sad_0.png",
+      "sad_1.png"
+    ]
+  },
+  "annoyed": {
+    "interval_ms": 280,
+    "loop": true,
+    "frames": [
+      "annoyed_0.png",
+      "annoyed_1.png"
+    ]
+  },
+  "shy": {
+    "interval_ms": 360,
+    "loop": true,
+    "frames": [
+      "shy_0.png",
+      "shy_1.png"
+    ]
+  },
+  "playful": {
+    "interval_ms": 180,
+    "loop": true,
+    "frames": [
+      "playful_0.png",
+      "playful_1.png",
+      "playful_2.png",
+      "playful_3.png"
+    ]
+  },
+  "focused": {
+    "interval_ms": 400,
+    "loop": true,
+    "frames": [
+      "focused_0.png",
+      "focused_1.png"
+    ]
+  },
+  "affectionate": {
+    "interval_ms": 240,
+    "loop": true,
+    "frames": [
+      "affectionate_0.png",
+      "affectionate_1.png",
+      "affectionate_2.png",
+      "affectionate_3.png"
+    ]
+  },
+  "wink": {
+    "interval_ms": 220,
+    "loop": false,
+    "frames": [
+      "wink_0.png",
+      "wink_1.png",
+      "wink_2.png"
+    ]
+  },
+  "settling": {
+    "interval_ms": 140,
+    "loop": false,
+    "frames": [
+      "settling_0.png",
+      "settling_1.png",
+      "settling_2.png"
+    ]
+  },
+  "stretch": {
+    "interval_ms": 280,
+    "loop": false,
+    "frames": [
+      "stretch_0.png",
+      "stretch_1.png",
+      "stretch_2.png"
+    ]
+  },
+  "grooming": {
+    "interval_ms": 260,
+    "loop": true,
+    "frames": [
+      "grooming_0.png",
+      "grooming_1.png",
+      "grooming_2.png",
+      "grooming_3.png"
+    ]
+  },
+  "pounce": {
+    "interval_ms": 140,
+    "loop": false,
+    "frames": [
+      "pounce_0.png",
+      "pounce_1.png",
+      "pounce_2.png"
+    ]
+  },
+  "peek": {
+    "interval_ms": 340,
+    "loop": true,
+    "frames": [
+      "peek_0.png",
+      "peek_1.png"
+    ]
+  },
+  "yawn": {
+    "interval_ms": 320,
+    "loop": false,
+    "frames": [
+      "yawn_0.png",
+      "yawn_1.png",
+      "yawn_2.png"
+    ]
+  },
+  "skid": {
+    "interval_ms": 150,
+    "loop": true,
+    "frames": [
+      "skid_0.png",
+      "skid_1.png"
+    ]
+  },
+  "dizzy": {
+    "interval_ms": 200,
+    "loop": true,
+    "frames": [
+      "dizzy_0.png",
+      "dizzy_1.png"
+    ]
+  },
+  "snip": {
+    "interval_ms": 160,
+    "loop": false,
+    "frames": [
+      "snip_0.png",
+      "snip_1.png"
+    ]
+  },
+  "drop": {
+    "interval_ms": 180,
+    "loop": false,
+    "frames": [
+      "drop_0.png",
+      "drop_1.png"
+    ]
+  }
+}

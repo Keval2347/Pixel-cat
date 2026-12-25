@@ -1,0 +1,26 @@
+{
+  "mood": "affectionate",
+  "personality": "friendly",
+  "energy": 100.0,
+  "last_interaction_ts": 1796966926.7008867,
+  "recent_interactions": {
+    "clicks": 84,
+    "double_clicks": 98,
+    "pets": 390,
+    "drags": 104
+  },
+  "recent_dialogues": [
+    "Oh! Did you call me?",
+    "Yay! High five!",
+    "You're doing great!",
+    "Can I have some attention?",
+    "You're the best human.",
+    "Ooh, a new spot!",
+    "Safe landing!",
+    "Hey! How's your day going?",
+    "Hehe, more head pats please!",
+    "Glad you're here!",
+    "Whoa! Where are we going?",
+    "Purr... that feels nice!"
+  ]
+}

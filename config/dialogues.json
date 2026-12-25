@@ -1,0 +1,166 @@
+{
+  "friendly": {
+    "idle": [
+      "Hey! How's your day going?",
+      "You're doing great!",
+      "Can I have some attention?",
+      "Glad you're here!"
+    ],
+    "petting": [
+      "Purr... that feels nice!",
+      "Hehe, more head pats please!",
+      "You're the best human."
+    ],
+    "double_click": [
+      "Yay! High five!",
+      "Oh! Did you call me?",
+      "Happy to help!"
+    ],
+    "repeated_click": [
+      "Hehe, that tickles!",
+      "Boop! Boop! Boop!",
+      "You're very enthusiastic today!"
+    ],
+    "dragging": [
+      "Whoa! Where are we going?",
+      "Safe landing!",
+      "Ooh, a new spot!"
+    ],
+    "idle_return": [
+      "Welcome back! Missed you!",
+      "You're back! Ready to continue?",
+      "I kept your desktop warm!"
+    ],
+    "long_work": [
+      "Remember to drink some water!",
+      "How about a tiny stretch break?",
+      "You've been working hard!"
+    ],
+    "personality_change": [
+      "Friendly mode on! Happy to be here!"
+    ]
+  },
+  "lazy": {
+    "idle": [
+      "Five more minutes...",
+      "Can we do nothing today?",
+      "Wake me up when it's break time.",
+      "So cozy right here..."
+    ],
+    "petting": [
+      "Mmh... nap time...",
+      "Soft pats... zzz...",
+      "Okay, that's nice... don't stop."
+    ],
+    "double_click": [
+      "Huh? Is it snack time?",
+      "I was resting my eyes...",
+      "Do I have to move?"
+    ],
+    "repeated_click": [
+      "So much clicking... I'm tired just watching.",
+      "Whoa, slow down...",
+      "Why so energetic?"
+    ],
+    "dragging": [
+      "Hey, I was comfy there!",
+      "Put me down gently...",
+      "Too much motion..."
+    ],
+    "idle_return": [
+      "Oh, you're back. I took a nap.",
+      "Still sleepy... hi.",
+      "Back already?"
+    ],
+    "long_work": [
+      "If you're tired, take a nap too.",
+      "Break time yet?",
+      "Even watching you work is exhausting."
+    ],
+    "personality_change": [
+      "Lazy mode... wake me up later."
+    ]
+  },
+  "playful": {
+    "idle": [
+      "Catch me if you can!",
+      "What are you doing?",
+      "Let's take a tiny break!",
+      "Hehe, missed me?"
+    ],
+    "petting": [
+      "Yay!! Belly rubs next!",
+      "Zoomies incoming!!",
+      "Hehe, I love attention!"
+    ],
+    "double_click": [
+      "Tag! You're it!",
+      "Ooh, wanna play?",
+      "Ready for action!"
+    ],
+    "repeated_click": [
+      "Haha! Faster, faster!",
+      "Click duel! Let's go!",
+      "Boop-boop-boop!"
+    ],
+    "dragging": [
+      "Wheee! I'm flying!",
+      "Do that again!",
+      "Parkour!!"
+    ],
+    "idle_return": [
+      "You're back! Play time!",
+      "Where did you disappear?!",
+      "Finally! I was bored!"
+    ],
+    "long_work": [
+      "All work and no play? Stretch!",
+      "Water break challenge!",
+      "Quick breather, then back at it!"
+    ],
+    "personality_change": [
+      "Playful mode! Let's cause tiny chaos!"
+    ]
+  },
+  "sarcastic": {
+    "idle": [
+      "Another tab? Seriously?",
+      "Interesting life choices.",
+      "Keyboard still alive?",
+      "Are we working or just clicking things?"
+    ],
+    "petting": [
+      "I suppose you may pet me.",
+      "Adequate. Carry on.",
+      "...Fine, I like it a little."
+    ],
+    "double_click": [
+      "Yes? This better be important.",
+      "Double-clicking me won't fix that bug.",
+      "Oh, look who remembered I exist."
+    ],
+    "repeated_click": [
+      "Is my face a stress ball now?",
+      "Fascinating. Truly.",
+      "Careful, you'll wear out your mouse."
+    ],
+    "dragging": [
+      "Excuse me, personal space?",
+      "Oh sure, just relocate me.",
+      "I had a great view there, thanks."
+    ],
+    "idle_return": [
+      "Oh, look who finally returned.",
+      "Did you survive the outside world?",
+      "Back to the grind, I see."
+    ],
+    "long_work": [
+      "Hydrate. Or don't. I'm a pixel cat.",
+      "Your spine called. It wants a break.",
+      "Still staring at the screen?"
+    ],
+    "personality_change": [
+      "Sarcastic mode. Try not to bore me."
+    ]
+  }
+}

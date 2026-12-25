@@ -1,0 +1,53 @@
+{
+  "relaxed": {
+    "interval_ms": 450,
+    "frames": [
+      "tail_relaxed_0.png",
+      "tail_relaxed_1.png",
+      "tail_relaxed_2.png",
+      "tail_relaxed_3.png"
+    ]
+  },
+  "happy": {
+    "interval_ms": 200,
+    "frames": [
+      "tail_happy_0.png",
+      "tail_happy_1.png",
+      "tail_happy_2.png",
+      "tail_happy_3.png"
+    ]
+  },
+  "excited": {
+    "interval_ms": 120,
+    "frames": [
+      "tail_excited_0.png",
+      "tail_excited_1.png",
+      "tail_excited_2.png",
+      "tail_excited_3.png"
+    ]
+  },
+  "annoyed": {
+    "interval_ms": 160,
+    "frames": [
+      "tail_annoyed_0.png",
+      "tail_annoyed_1.png",
+      "tail_annoyed_2.png",
+      "tail_annoyed_3.png"
+    ]
+  },
+  "sleepy": {
+    "interval_ms": 650,
+    "frames": [
+      "tail_sleepy_0.png",
+      "tail_sleepy_1.png"
+    ]
+  },
+  "curious": {
+    "interval_ms": 320,
+    "frames": [
+      "tail_curious_0.png",
+      "tail_curious_1.png",
+      "tail_curious_2.png"
+    ]
+  }
+}
