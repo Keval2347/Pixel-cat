@@ -20,6 +20,7 @@ class PetWindow(QWidget):
     settings_requested = Signal()
     productivity_requested = Signal()
     quick_task_requested = Signal()
+    report_card_requested = Signal()
     debug_overlay_toggled = Signal()
     dnd_toggled = Signal()
     cat_clipboard_action = Signal(str)
@@ -358,6 +359,7 @@ class PetWindow(QWidget):
         menu = QMenu(self)
         hub_action = menu.addAction("Productivity Hub...")
         task_action = menu.addAction("Add Task...")
+        report_action = menu.addAction("Daily Report Card...")
         menu.addSeparator()
         dnd_action = menu.addAction("Do Not Disturb")
         dnd_action.setCheckable(True)
@@ -380,6 +382,8 @@ class PetWindow(QWidget):
             self.productivity_requested.emit()
         elif chosen == task_action:
             self.quick_task_requested.emit()
+        elif chosen == report_action:
+            self.report_card_requested.emit()
         elif chosen == dnd_action:
             self.dnd_toggled.emit()
         elif chosen == debug_action:

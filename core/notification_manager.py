@@ -61,6 +61,7 @@ class NotificationManager(QObject):
         self._dedup_cache: dict[str, float] = {}
         self._pending_important: dict[str, dict] = {}
         self._snoozed_until: dict[str, float] = {}
+        self._displayed_alert_id: Optional[str] = None
 
         self._repeat_timer = QTimer(self)
         self._repeat_timer.setInterval(15_000)
@@ -175,33 +176,63 @@ class NotificationManager(QObject):
             "effect_hint": effect_hint,
             "last_sent": now,
         }
-        self._active_priority = int(NotifyPriority.CRITICAL)
-        self._active_until = now + 30.0
-        self.important_alert_requested.emit(alert_id, text, effect_hint)
+        # Show one important alert at a time so multiple alerts never overwrite before being read
+        if self._displayed_alert_id is None or self._displayed_alert_id == alert_id:
+            self._displayed_alert_id = alert_id
+            self._active_priority = int(NotifyPriority.CRITICAL)
+            self._active_until = now + 30.0
+            self.important_alert_requested.emit(alert_id, text, effect_hint)
         return True
+
+    def _promote_next_important(self, now: float) -> None:
+        if self._displayed_alert_id is not None or self.is_dnd() or not self._pending_important:
+            return
+        for aid, info in list(self._pending_important.items()):
+            if now < self._snoozed_until.get(aid, 0.0):
+                continue
+            self._displayed_alert_id = aid
+            info["last_sent"] = now
+            self._active_priority = int(NotifyPriority.CRITICAL)
+            self._active_until = now + 30.0
+            self.important_alert_requested.emit(aid, info["text"], info["effect_hint"])
+            return
 
     def acknowledge_alert(self, alert_id: str) -> None:
         self._pending_important.pop(alert_id, None)
         self._snoozed_until.pop(alert_id, None)
-        self.dismiss_current()
+        was_displayed = self._displayed_alert_id == alert_id
+        if was_displayed:
+            self._displayed_alert_id = None
+            self.dismiss_current()
         self.important_alert_resolved.emit(alert_id)
+        if was_displayed:
+            self._promote_next_important(time.monotonic())
 
     def snooze_alert(self, alert_id: str, now_monotonic: Optional[float] = None) -> None:
         now = now_monotonic if now_monotonic is not None else time.monotonic()
         self._snoozed_until[alert_id] = now + self._bcfg.alert_snooze_duration_s
-        self.dismiss_current()
+        was_displayed = self._displayed_alert_id == alert_id
+        if was_displayed:
+            self._displayed_alert_id = None
+            self.dismiss_current()
         self.important_alert_resolved.emit(alert_id)
+        if was_displayed:
+            self._promote_next_important(now)
 
     def _check_important_repeats(self) -> None:
-        if self.is_dnd() or not self._pending_important:
+        if self.is_dnd() or self._is_fullscreen() or self._is_typing() or not self._pending_important:
+            return
+        if self._displayed_alert_id is not None:
             return
         now = time.monotonic()
         for alert_id, info in list(self._pending_important.items()):
             if now < self._snoozed_until.get(alert_id, 0.0):
                 continue
             if (now - info["last_sent"]) >= self._bcfg.alert_repeat_interval_s:
+                self._displayed_alert_id = alert_id
                 info["last_sent"] = now
                 self.important_alert_requested.emit(alert_id, info["text"], info["effect_hint"])
+                return
 
     def stop(self) -> None:
         self._repeat_timer.stop()

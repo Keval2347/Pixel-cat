@@ -90,6 +90,7 @@ class SpeechBubble(QWidget):
             return  # Do not let low-priority chatter overwrite an unacknowledged alert
         self._active_alert_id = None
         self._is_persistent = False
+        self.setMinimumWidth(0)
         self._btn_row.hide()
         self._label.setText(text)
         self.adjustSize()
@@ -104,6 +105,7 @@ class SpeechBubble(QWidget):
         self._active_alert_id = alert_id
         self._is_persistent = True
         self._label.setText(text)
+        self.setMinimumWidth(200)
         self._btn_row.show()
         self.adjustSize()
         self._position_near(anchor_rect)

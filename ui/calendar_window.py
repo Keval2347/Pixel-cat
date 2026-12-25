@@ -99,6 +99,11 @@ class CalendarWidget(QWidget):
         self._lbl_next.setWordWrap(True)
         root.addWidget(self._lbl_next)
 
+        self._lbl_exam = QLabel("Exam countdown: No upcoming exam on calendar", self)
+        self._lbl_exam.setWordWrap(True)
+        self._lbl_exam.setStyleSheet("font-weight: bold; color: #B45309;")
+        root.addWidget(self._lbl_exam)
+
         top = QHBoxLayout()
         btn_add = QPushButton("Add Event...", self)
         btn_ics = QPushButton("Import .ics...", self)
@@ -141,6 +146,24 @@ class CalendarWidget(QWidget):
             self._lbl_next.setText(f"Next event: {nxt.title} on {nxt.event_date} at {nxt.start_time}")
         else:
             self._lbl_next.setText("Next event: None scheduled")
+
+        exam = self._cal.next_exam_countdown()
+        if exam:
+            ev = exam["event"]
+            days = int(exam["days_left"])
+            if days == 0:
+                self._lbl_exam.setText(f"Exam countdown: {ev.title} is TODAY!")
+                self._lbl_exam.setStyleSheet("font-weight: bold; color: #DC2626;")
+            elif days == 1:
+                self._lbl_exam.setText(f"Exam countdown: {ev.title} is TOMORROW (1 day left)!")
+                self._lbl_exam.setStyleSheet("font-weight: bold; color: #D97706;")
+            else:
+                self._lbl_exam.setText(f"Exam countdown: {days} days until {ev.title} ({ev.event_date})")
+                color = "#D97706" if days <= 7 else "#2563EB"
+                self._lbl_exam.setStyleSheet(f"font-weight: bold; color: {color};")
+        else:
+            self._lbl_exam.setText("Exam countdown: No upcoming exam/viva/test on calendar")
+            self._lbl_exam.setStyleSheet("color: #666;")
 
         self._list.clear()
         for ev in self._cal.upcoming_events():

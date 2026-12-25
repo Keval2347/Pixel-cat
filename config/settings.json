@@ -1,7 +1,7 @@
 {
   "window": {
-    "x": 437,
-    "y": 549,
+    "x": 132,
+    "y": 542,
     "scale": 4,
     "visible": true
   },
@@ -16,7 +16,13 @@
     "visual_effects": true,
     "do_not_disturb": false,
     "debug_overlay": false,
-    "adaptive_learning_enabled": true
+    "adaptive_learning_enabled": true,
+    "viva_mode_enabled": true,
+    "copy_paste_judge_enabled": true,
+    "chai_break_enabled": true,
+    "festival_mode_enabled": true,
+    "exam_countdown_enabled": true,
+    "stuck_helper_enabled": true
   },
   "environment": {
     "respect_fullscreen": true,

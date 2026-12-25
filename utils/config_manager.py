@@ -26,6 +26,12 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "do_not_disturb": False,
         "debug_overlay": False,
         "adaptive_learning_enabled": True,
+        "viva_mode_enabled": True,
+        "copy_paste_judge_enabled": True,
+        "chai_break_enabled": True,
+        "festival_mode_enabled": True,
+        "exam_countdown_enabled": True,
+        "stuck_helper_enabled": True,
     },
     "environment": {
         "respect_fullscreen": True,

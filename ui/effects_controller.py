@@ -57,7 +57,7 @@ class EffectsController(QObject):
     def _load_assets(self) -> None:
         effects_dir = self._assets_dir / "effects"
         if effects_dir.exists():
-            for name in ("heart", "star", "question", "exclamation", "zzz", "spark", "dust", "bolt"):
+            for name in ("heart", "star", "question", "exclamation", "zzz", "spark", "dust", "bolt", "chai", "kite"):
                 frames = []
                 for idx in range(4):
                     p = effects_dir / f"{name}_{idx}.png"

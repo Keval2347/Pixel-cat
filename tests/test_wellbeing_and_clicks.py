@@ -60,9 +60,9 @@ def test_v2_migration_preserves_v1_data(tmp_path: Path) -> None:
     conn.commit()
     conn.close()
 
-    # Re-open with DatabaseManager -> auto-migrates to v2 without losing v1 data
+    # Re-open with DatabaseManager -> auto-migrates without losing v1 data
     db = DatabaseManager(db_path)
-    assert db.get_schema_version() == 2
+    assert db.get_schema_version() == 3
     row = db.query_one("SELECT title FROM tasks WHERE title = 'Old task'")
     assert row is not None and row["title"] == "Old task"
     tbl = db.query_one(
@@ -146,6 +146,24 @@ def test_uia_control_type_classification() -> None:
     assert classify_uia_control_type(UIA_TABITEM) == "tab"
     assert classify_uia_control_type(UIA_TEXT) == "none"
     assert classify_uia_control_type(UIA_PANE) == "none"
+
+
+def test_ui_inspector_safe_outside_windows(monkeypatch) -> None:
+    import ctypes
+    import importlib
+    import sys
+    import core.ui_inspector as mod
+
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.delattr(ctypes, "WINFUNCTYPE", raising=False)
+    reloaded = importlib.reload(mod)
+    insp = reloaded.UIClickInspector()
+    assert insp.inspect_point(10, 10) == "none"
+    insp.shutdown()
+
+    # Restore original Windows module state after monkeypatch reverts
+    monkeypatch.undo()
+    importlib.reload(mod)
 
 
 def test_genuine_click_only_reacts_to_buttons_links_tabs(tmp_path: Path) -> None:

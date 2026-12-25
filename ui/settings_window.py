@@ -107,6 +107,25 @@ class SettingsWindow(QDialog):
             features_layout.addWidget(chk)
         gen_layout.addWidget(features_box)
 
+        fun_box = QGroupBox("Fun & Study Features", tab_general)
+        fun_layout = QVBoxLayout(fun_box)
+        self._chk_viva = QCheckBox("Viva mode (silent stare -> coding question)", tab_general)
+        self._chk_paste_judge = QCheckBox("Copy-paste judge (witty comments on paste bursts)", tab_general)
+        self._chk_chai = QCheckBox("Chai break (tiny cup + message after long work)", tab_general)
+        self._chk_festival = QCheckBox("Festival mode (Uttarayan Jan 14 kite chase)", tab_general)
+        self._chk_exam_cd = QCheckBox("Exam countdown seriousness (uses Calendar)", tab_general)
+        self._chk_stuck_helper = QCheckBox("Stuck helper after long focus session", tab_general)
+        for chk in (
+            self._chk_viva,
+            self._chk_paste_judge,
+            self._chk_chai,
+            self._chk_festival,
+            self._chk_exam_cd,
+            self._chk_stuck_helper,
+        ):
+            fun_layout.addWidget(chk)
+        gen_layout.addWidget(fun_box)
+
         timing_box = QGroupBox("Sleep & Quiet Hours", tab_general)
         form = QFormLayout(timing_box)
         self._spin_sleep = QSpinBox(tab_general)
@@ -281,6 +300,12 @@ class SettingsWindow(QDialog):
         self._chk_greetings.setChecked(bool(self._config.get("features", "time_greetings", True)))
         self._chk_dnd.setChecked(bool(self._config.get("features", "do_not_disturb", False)))
         self._chk_debug.setChecked(bool(self._config.get("features", "debug_overlay", False)))
+        self._chk_viva.setChecked(bool(self._config.get("features", "viva_mode_enabled", True)))
+        self._chk_paste_judge.setChecked(bool(self._config.get("features", "copy_paste_judge_enabled", True)))
+        self._chk_chai.setChecked(bool(self._config.get("features", "chai_break_enabled", True)))
+        self._chk_festival.setChecked(bool(self._config.get("features", "festival_mode_enabled", True)))
+        self._chk_exam_cd.setChecked(bool(self._config.get("features", "exam_countdown_enabled", True)))
+        self._chk_stuck_helper.setChecked(bool(self._config.get("features", "stuck_helper_enabled", True)))
 
         sleep_sec = int(self._config.get("idle", "sleep_threshold_seconds", 300))
         self._spin_sleep.setValue(max(1, sleep_sec // 60))
@@ -338,6 +363,12 @@ class SettingsWindow(QDialog):
                     "do_not_disturb": self._chk_dnd.isChecked(),
                     "debug_overlay": self._chk_debug.isChecked(),
                     "adaptive_learning_enabled": self._chk_adaptive.isChecked(),
+                    "viva_mode_enabled": self._chk_viva.isChecked(),
+                    "copy_paste_judge_enabled": self._chk_paste_judge.isChecked(),
+                    "chai_break_enabled": self._chk_chai.isChecked(),
+                    "festival_mode_enabled": self._chk_festival.isChecked(),
+                    "exam_countdown_enabled": self._chk_exam_cd.isChecked(),
+                    "stuck_helper_enabled": self._chk_stuck_helper.isChecked(),
                 },
                 "idle": {
                     "sleepy_threshold_seconds": sleepy_sec,

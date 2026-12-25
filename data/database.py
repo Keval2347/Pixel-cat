@@ -12,13 +12,14 @@ import sqlite3
 import threading
 from typing import Any, Iterator
 
-from data.migrations import v1_initial, v2_wellbeing
+from data.migrations import v1_initial, v2_wellbeing, v3_stuck_notes
 
 logger = logging.getLogger("pixel_cat.database")
 
 MIGRATIONS = [
     (v1_initial.VERSION, v1_initial.apply),
     (v2_wellbeing.VERSION, v2_wellbeing.apply),
+    (v3_stuck_notes.VERSION, v3_stuck_notes.apply),
 ]
 
 
@@ -98,6 +99,7 @@ class DatabaseManager:
                 "calendar_events": [dict(r) for r in self._conn.execute("SELECT * FROM calendar_events").fetchall()],
                 "focus_sessions": [dict(r) for r in self._conn.execute("SELECT * FROM focus_sessions").fetchall()],
                 "daily_wellbeing": [dict(r) for r in self._conn.execute("SELECT * FROM daily_wellbeing").fetchall()],
+                "stuck_notes": [dict(r) for r in self._conn.execute("SELECT * FROM stuck_notes").fetchall()],
             }
         dest_path.parent.mkdir(parents=True, exist_ok=True)
         dest_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")

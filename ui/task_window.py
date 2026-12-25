@@ -81,10 +81,24 @@ class QuickTaskDialog(QDialog):
         if not title:
             QMessageBox.warning(self, "Missing Title", "Please enter a task title.")
             return
+        due_date = self._due_date.text().strip() or None
+        due_time = self._due_time.text().strip() or None
+        if due_date is not None:
+            try:
+                datetime.strptime(due_date, "%Y-%m-%d")
+            except ValueError:
+                QMessageBox.warning(self, "Invalid Date", "Please enter Due Date in YYYY-MM-DD format (or leave blank).")
+                return
+        if due_time is not None:
+            try:
+                datetime.strptime(due_time, "%H:%M")
+            except ValueError:
+                QMessageBox.warning(self, "Invalid Time", "Please enter Due Time in HH:MM 24-hour format (or leave blank).")
+                return
         self._tasks.add_task(
             title=title,
-            due_date=self._due_date.text().strip() or None,
-            due_time=self._due_time.text().strip() or None,
+            due_date=due_date,
+            due_time=due_time,
             priority=self._priority.currentText(),
             category=self._category.currentText().strip() or "Personal",
             reminder_minutes_before=self._rem_mins.value(),

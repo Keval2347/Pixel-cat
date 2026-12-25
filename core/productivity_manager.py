@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import random
+from datetime import datetime
 from typing import Optional
 
-from PySide6.QtCore import QObject
+from PySide6.QtCore import QObject, QTimer, Signal
 
 from core.calendar_manager import CalendarManager
 from core.focus_manager import FocusManager
@@ -22,6 +23,8 @@ from utils.config_manager import ConfigManager
 
 class ProductivityManager(QObject):
     """Bridges Phase 3 productivity modules with Phase 1/2 cat mood, state, and notifications."""
+
+    stuck_helper_requested = Signal(int)  # completed focus session minutes
 
     def __init__(
         self,
@@ -50,15 +53,57 @@ class ProductivityManager(QObject):
         self._system = system
 
         self._connect_signals()
+        self._exam_timer = QTimer(self)
+        self._exam_timer.setInterval(15 * 60 * 1000)
+        self._exam_timer.timeout.connect(self.apply_exam_mood)
+        self._exam_timer.start()
 
     def _connect_signals(self) -> None:
         self._focus.session_started.connect(self._on_focus_started)
         self._focus.session_completed.connect(self._on_focus_completed)
         self._tasks.reminder_due.connect(self._on_task_reminder)
+        self._tasks.task_completed.connect(lambda tid: self._notify.acknowledge_alert(f"task_{tid}"))
+        self._tasks.task_deleted.connect(lambda tid: self._notify.acknowledge_alert(f"task_{tid}"))
         self._calendar.event_reminder_due.connect(self._on_calendar_reminder)
+        self._calendar.event_deleted.connect(lambda eid: self._notify.acknowledge_alert(f"event_{eid}"))
+        self._calendar.events_changed.connect(self.apply_exam_mood)
         self._system.alert_triggered.connect(self._on_system_alert)
         self._system.power_plug_changed.connect(self._on_power_plug_changed)
         self._system.battery_step_reached.connect(self._on_battery_step)
+
+    def apply_exam_mood(self, now: Optional[datetime] = None) -> Optional[dict]:
+        """Make the cat look more serious as an upcoming calendar exam approaches."""
+        if not self._config.get("features", "exam_countdown_enabled", True):
+            return None
+        exam = self._calendar.next_exam_countdown(now=now)
+        if exam is None:
+            return None
+        seriousness = exam["seriousness"]
+        days = int(exam["days_left"])
+        ev = exam["event"]
+        if seriousness == "critical":
+            self._mood.transition(Mood.FOCUSED, intensity=0.95, force=True)
+            self._safe_set_state(CatState.CONCERNED, duration_ms=3000)
+            self._notify.send(
+                f"Exam day TODAY: {ev.title}! Stay calm and focused.",
+                priority=NotifyPriority.HIGH,
+                dedup_key=f"exam_cd_{ev.id}_{days}",
+                dedup_cooldown_s=3600.0,
+                effect_hint="exclamation",
+            )
+        elif seriousness == "high":
+            self._mood.transition(Mood.FOCUSED, intensity=0.9, force=True)
+            self._safe_set_state(CatState.CONCERNED, duration_ms=2800)
+            self._notify.send(
+                f"Exam countdown: {days} day(s) until {ev.title}. Serious mode!",
+                priority=NotifyPriority.NORMAL,
+                dedup_key=f"exam_cd_{ev.id}_{days}",
+                dedup_cooldown_s=7200.0,
+            )
+        elif seriousness == "medium":
+            self._mood.transition(Mood.FOCUSED, intensity=0.7)
+            self._safe_set_state(CatState.FOCUSED, duration_ms=2200)
+        return exam
 
     def _on_power_plug_changed(
         self,
@@ -185,6 +230,9 @@ class ProductivityManager(QObject):
                     dedup_cooldown_s=5.0,
                     effect_hint="star",
                 )
+            mins = max(1, int(getattr(self._focus, "last_completed_minutes", 0)))
+            if mins >= 25 and self._config.get("features", "stuck_helper_enabled", True):
+                self.stuck_helper_requested.emit(mins)
 
     def on_task_completed_by_user(self) -> None:
         self._mood.transition(Mood.HAPPY, intensity=0.8, force=True)
@@ -202,7 +250,7 @@ class ProductivityManager(QObject):
         self._mood.transition(Mood.CURIOUS, intensity=0.75)
         self._safe_set_state(CatState.CONCERNED if is_overdue else CatState.CURIOUS, duration_ms=3000)
         self._effects.show_effect("exclamation" if is_overdue else "question", 1500)
-        prefix = "Overdue task: " if is_overdue else "Task due soon: "
+        prefix = "Overdue task: " if is_overdue else ("High priority task: " if task.priority == "high" else "Task reminder: ")
         text = f"{prefix}{task.title}"
         if task.priority == "high" or is_overdue:
             self._notify.send_important(f"task_{task.id}", text, effect_hint="exclamation")
@@ -212,6 +260,7 @@ class ProductivityManager(QObject):
                 priority=NotifyPriority.HIGH,
                 dedup_key=f"task_{task.id}",
                 dedup_cooldown_s=300.0,
+                duration_ms=7000,
                 effect_hint="question",
             )
 
@@ -252,3 +301,6 @@ class ProductivityManager(QObject):
             prio = NotifyPriority.URGENT if severity == "urgent" else NotifyPriority.HIGH
             self._safe_set_state(CatState.CONCERNED, duration_ms=2500)
             self._notify.send(short_msg, priority=prio, dedup_key=alert_type, dedup_cooldown_s=600.0)
+
+    def stop(self) -> None:
+        self._exam_timer.stop()

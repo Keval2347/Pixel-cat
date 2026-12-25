@@ -43,6 +43,7 @@ class FocusManager(QObject):
         self._run_start_wall: Optional[float] = None
         self._session_started_iso: Optional[str] = None
         self._completed_focus_count = 0
+        self.last_completed_minutes = 0
 
         self._timer = QTimer(self)
         self._timer.setInterval(1000)
@@ -199,6 +200,7 @@ class FocusManager(QObject):
 
         if finished_type == "focus":
             self._completed_focus_count += 1
+            self.last_completed_minutes = max(1, actual // 60)
 
         self._status = "idle"
         self._elapsed_before_pause = 0

@@ -19,10 +19,15 @@ PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 
 
 class TaskManager(QObject):
-    """Manages local tasks, overdue detection, sorting, and due reminders."""
+    """Manages local tasks, overdue detection, sorting, auto-pruning, and due reminders."""
 
     tasks_changed = Signal()
     reminder_due = Signal(object, bool)  # (TaskItem, is_overdue)
+    task_completed = Signal(int)
+    task_deleted = Signal(int)
+
+    RECENT_REACTION_DAYS = 3
+    AUTO_DELETE_DAYS = 15
 
     def __init__(
         self,
@@ -39,6 +44,7 @@ class TaskManager(QObject):
         self._reminder_timer.timeout.connect(self.check_due_reminders)
 
     def start(self) -> None:
+        self.prune_old_tasks(self.AUTO_DELETE_DAYS)
         self._reminder_timer.start()
 
     def stop(self) -> None:
@@ -128,6 +134,7 @@ class TaskManager(QObject):
 
     def delete_task(self, task_id: int) -> None:
         self._db.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+        self.task_deleted.emit(task_id)
         self.tasks_changed.emit()
 
     def complete_task(self, task_id: int) -> None:
@@ -136,6 +143,7 @@ class TaskManager(QObject):
             "UPDATE tasks SET completed = 1, completed_at = ?, updated_at = ? WHERE id = ?",
             (now_iso, now_iso, task_id),
         )
+        self.task_completed.emit(task_id)
         self.tasks_changed.emit()
 
     def reopen_task(self, task_id: int) -> None:
@@ -211,12 +219,40 @@ class TaskManager(QObject):
         done = sum(1 for r in rows if r["completed"])
         return done, total
 
+    def prune_old_tasks(self, max_age_days: int = 15, now: Optional[datetime] = None) -> int:
+        """Automatically delete stale/completed tasks older than `max_age_days` (default 15)."""
+        dt_now = now or datetime.now()
+        cutoff_date = (dt_now.date() - timedelta(days=max_age_days)).strftime("%Y-%m-%d")
+        cutoff_iso = (dt_now - timedelta(days=max_age_days)).isoformat(timespec="seconds")
+        rows = self._db.query_all(
+            """
+            SELECT id FROM tasks
+            WHERE (completed = 1 AND COALESCE(completed_at, updated_at, created_at) <= ?)
+               OR (due_date IS NOT NULL AND due_date <= ?)
+               OR (due_date IS NULL AND COALESCE(updated_at, created_at) <= ?)
+            """,
+            (cutoff_iso, cutoff_date, cutoff_iso),
+        )
+        if not rows:
+            return 0
+        ids = [int(r["id"]) for r in rows]
+        placeholders = ",".join("?" for _ in ids)
+        self._db.execute(f"DELETE FROM tasks WHERE id IN ({placeholders})", tuple(ids))
+        logger.info("Auto-pruned %d old task(s) older than %d days.", len(ids), max_age_days)
+        for tid in ids:
+            self.task_deleted.emit(tid)
+        self.tasks_changed.emit()
+        return len(ids)
+
     def check_due_reminders(self, now: Optional[datetime] = None) -> list[TaskItem]:
-        """Check pending tasks and emit reminder_due once per task when inside reminder window."""
+        """Auto-prune >15d tasks and remind once only for tasks within the last 3 days onward."""
+        dt_now = now or datetime.now()
+        self.prune_old_tasks(self.AUTO_DELETE_DAYS, now=dt_now)
+
         if not self._config.get("tasks", "reminders_enabled", True):
             return []
 
-        dt_now = now or datetime.now()
+        cutoff_3d = dt_now.date() - timedelta(days=self.RECENT_REACTION_DAYS)
         pending = self.list_tasks(filter_mode="pending", now=dt_now)
         triggered: list[TaskItem] = []
 
@@ -224,14 +260,28 @@ class TaskManager(QObject):
             if not task.due_date or task.reminded_at is not None:
                 continue
             try:
-                due_time_str = task.due_time or "09:00"
-                due_dt = datetime.strptime(f"{task.due_date} {due_time_str}", "%Y-%m-%d %H:%M")
+                due_d = datetime.strptime(task.due_date, "%Y-%m-%d").date()
             except ValueError:
                 continue
 
-            remind_at = due_dt - timedelta(minutes=max(0, task.reminder_minutes_before))
-            if dt_now >= remind_at:
+            # Ignore tasks older than 3 days so stale past tasks never spam notifications
+            if due_d < cutoff_3d:
+                continue
+
+            if task.due_time:
+                try:
+                    due_dt = datetime.strptime(f"{task.due_date} {task.due_time}", "%Y-%m-%d %H:%M")
+                except ValueError:
+                    continue
+                remind_at = due_dt - timedelta(minutes=max(0, task.reminder_minutes_before))
                 overdue = dt_now > due_dt
+                should_trigger = dt_now >= remind_at
+            else:
+                # Without explicit time, a task due today is due today (not overdue until next day)
+                overdue = dt_now.date() > due_d
+                should_trigger = dt_now.date() >= due_d
+
+            if should_trigger:
                 self._db.execute(
                     "UPDATE tasks SET reminded_at = ? WHERE id = ?",
                     (dt_now.isoformat(timespec="seconds"), task.id),

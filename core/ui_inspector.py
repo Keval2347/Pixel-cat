@@ -8,11 +8,15 @@ and without ever reading text, names, passwords, or URLs.
 from __future__ import annotations
 
 import ctypes
-from ctypes import wintypes
 import os
 import sys
 import uuid
-from typing import Literal
+from typing import Any, Literal
+
+if sys.platform == "win32":
+    from ctypes import wintypes
+else:  # pragma: no cover - non-Windows import safety
+    wintypes = None  # type: ignore[assignment]
 
 ClickTargetKind = Literal["button", "link", "tab", "none"]
 
@@ -42,52 +46,63 @@ UIA_BUTTON_TYPES = {
 UIA_INLINE_LEAF_TYPES = {UIA_TEXT, UIA_IMAGE, UIA_GROUP}
 
 
-class _GUID(ctypes.Structure):
-    _fields_ = [
-        ("Data1", wintypes.DWORD),
-        ("Data2", wintypes.WORD),
-        ("Data3", wintypes.WORD),
-        ("Data4", ctypes.c_ubyte * 8),
-    ]
-
-    @classmethod
-    def from_str(cls, text: str) -> "_GUID":
-        parsed = uuid.UUID(text)
-        return cls(
-            parsed.time_low,
-            parsed.time_mid,
-            parsed.time_hi_version,
-            (ctypes.c_ubyte * 8)(*parsed.bytes[8:]),
-        )
-
-
-_CLSID_CUIAUTOMATION = _GUID.from_str("{FF48DBA4-60EF-4201-AA87-54103EEF594E}")
-_IID_IUIAUTOMATION = _GUID.from_str("{30CBE57D-D9D0-452A-AB13-7AC5AC4825EE}")
-
-_INT_PROP_FN = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(ctypes.c_int))
-_ELEM_FROM_PT_FN = ctypes.WINFUNCTYPE(
-    ctypes.c_long, ctypes.c_void_p, wintypes.POINT, ctypes.POINTER(ctypes.c_void_p)
-)
-_WALKER_GET_FN = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p))
-_PARENT_FN = ctypes.WINFUNCTYPE(
-    ctypes.c_long, ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)
-)
-_RELEASE_FN = ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)
-
-
-def _vtable(ptr: ctypes.c_void_p) -> ctypes.POINTER(ctypes.c_void_p):
-    return ctypes.cast(
-        ctypes.cast(ptr, ctypes.POINTER(ctypes.c_void_p)).contents,
-        ctypes.POINTER(ctypes.c_void_p),
-    )
-
-
-def _release_com(ptr: ctypes.c_void_p | None) -> None:
-    if ptr and ptr.value:
+def _release_com(ptr: Any) -> None:
+    if ptr and getattr(ptr, "value", None) and _RELEASE_FN is not None:
         try:
             _RELEASE_FN(_vtable(ptr)[2])(ptr)
         except Exception:
             pass
+
+
+if sys.platform == "win32" and hasattr(ctypes, "WINFUNCTYPE") and wintypes is not None:
+
+    class _GUID(ctypes.Structure):
+        _fields_ = [
+            ("Data1", wintypes.DWORD),
+            ("Data2", wintypes.WORD),
+            ("Data3", wintypes.WORD),
+            ("Data4", ctypes.c_ubyte * 8),
+        ]
+
+        @classmethod
+        def from_str(cls, text: str) -> "_GUID":
+            parsed = uuid.UUID(text)
+            return cls(
+                parsed.time_low,
+                parsed.time_mid,
+                parsed.time_hi_version,
+                (ctypes.c_ubyte * 8)(*parsed.bytes[8:]),
+            )
+
+    _CLSID_CUIAUTOMATION = _GUID.from_str("{FF48DBA4-60EF-4201-AA87-54103EEF594E}")
+    _IID_IUIAUTOMATION = _GUID.from_str("{30CBE57D-D9D0-452A-AB13-7AC5AC4825EE}")
+
+    _INT_PROP_FN = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(ctypes.c_int))
+    _ELEM_FROM_PT_FN = ctypes.WINFUNCTYPE(
+        ctypes.c_long, ctypes.c_void_p, wintypes.POINT, ctypes.POINTER(ctypes.c_void_p)
+    )
+    _WALKER_GET_FN = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p))
+    _PARENT_FN = ctypes.WINFUNCTYPE(
+        ctypes.c_long, ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)
+    )
+    _RELEASE_FN = ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)
+
+    def _vtable(ptr: ctypes.c_void_p) -> ctypes.POINTER(ctypes.c_void_p):
+        return ctypes.cast(
+            ctypes.cast(ptr, ctypes.POINTER(ctypes.c_void_p)).contents,
+            ctypes.POINTER(ctypes.c_void_p),
+        )
+else:  # pragma: no cover - non-Windows stub definitions
+    _CLSID_CUIAUTOMATION = None
+    _IID_IUIAUTOMATION = None
+    _INT_PROP_FN = None
+    _ELEM_FROM_PT_FN = None
+    _WALKER_GET_FN = None
+    _PARENT_FN = None
+    _RELEASE_FN = None
+
+    def _vtable(ptr: Any) -> Any:
+        return None
 
 
 def classify_uia_control_type(control_type: int) -> ClickTargetKind:
@@ -111,7 +126,7 @@ class UIClickInspector:
         self._own_pid = os.getpid()
 
     def _ensure_uia(self) -> bool:
-        if sys.platform != "win32" or self._init_failed:
+        if sys.platform != "win32" or self._init_failed or _WALKER_GET_FN is None:
             return False
         if self._uia and self._uia.value:
             return True

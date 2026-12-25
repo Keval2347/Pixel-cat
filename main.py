@@ -20,6 +20,7 @@ from core.energy_manager import EnergyManager
 from core.environment_monitor import EnvironmentMonitor
 from core.event_bus import EventBus, EventPriority
 from core.focus_manager import FocusManager
+from core.fun_features import FunFeaturesManager
 from core.interaction_manager import InteractionManager
 from core.mood_engine import MoodEngine
 from core.movement_physics import MovementPhysics
@@ -28,6 +29,7 @@ from core.personality_manager import PersonalityManager
 from core.productivity_manager import ProductivityManager
 from core.spatial_memory import SpatialMemory
 from core.state_machine import CatState, CatStateMachine
+from core.stuck_helper import StuckHelperManager
 from core.system_monitor import SystemMonitor
 from core.task_manager import TaskManager
 from core.wellbeing_manager import WellbeingManager
@@ -38,13 +40,16 @@ from ui.effects_controller import EffectsController
 from ui.pet_window import PetWindow
 from ui.pomodoro_hud import PomodoroHUD
 from ui.productivity_hub import ProductivityHub
+from ui.report_card_window import DailyReportCardDialog
 from ui.settings_window import SettingsWindow
 from ui.speech_bubble import SpeechBubble
+from ui.stuck_helper_dialog import StuckHelperDialog
 from ui.task_window import QuickTaskDialog
 from ui.tray_manager import TrayManager
 from utils.behavior_config import BehaviorConfig
 from utils.config_manager import ConfigManager
 from utils.logger import setup_logger
+from utils.paths import resource_base_dir, writable_data_dir
 
 ERROR_ALREADY_EXISTS = 183
 
@@ -67,20 +72,26 @@ def main() -> int:
     if mutex is None:
         return 0
 
-    base_dir = Path(__file__).resolve().parent
-    assets_dir = base_dir / "assets"
-    config_path = base_dir / "config" / "settings.json"
-    memory_path = base_dir / "config" / "memory.json"
-    spatial_path = base_dir / "config" / "spatial_memory.json"
-    adaptive_path = base_dir / "config" / "adaptive_prefs.json"
-    dialogues_path = base_dir / "config" / "dialogues.json"
-    db_path = base_dir / "data" / "pixel_cat.db"
-    log_dir = base_dir / "logs"
+    res_dir = resource_base_dir()
+    data_dir = writable_data_dir()
+    assets_dir = res_dir / "assets"
+    dialogues_path = res_dir / "config" / "dialogues.json"
+    config_path = data_dir / "config" / "settings.json"
+    memory_path = data_dir / "config" / "memory.json"
+    spatial_path = data_dir / "config" / "spatial_memory.json"
+    adaptive_path = data_dir / "config" / "adaptive_prefs.json"
+    db_path = data_dir / "data" / "pixel_cat.db"
+    log_dir = data_dir / "logs"
 
     logger = setup_logger(log_dir=log_dir)
     logger.info("Starting Pixel Cat...")
 
-    if not (assets_dir / "animations.json").exists() or not (assets_dir / "effects").exists():
+    if (
+        not (assets_dir / "animations.json").exists()
+        or not (assets_dir / "effects").exists()
+        or not (assets_dir / "effects" / "chai_0.png").exists()
+        or not (assets_dir / "effects" / "kite_0.png").exists()
+    ):
         logger.info("Generating pixel-art assets...")
         generate_all_assets(assets_dir)
 
@@ -174,6 +185,15 @@ def main() -> int:
     calendar_mgr = CalendarManager(db, config)
     system_mon = SystemMonitor(config)
     wellbeing_mgr = WellbeingManager(db, activity_monitor._idle_detector.get_idle_seconds, config)
+    stuck_mgr = StuckHelperManager(db, config)
+    fun_mgr = FunFeaturesManager(
+        config=config,
+        state_machine=state_machine,
+        mood_engine=mood_engine,
+        effects=effects_controller,
+        notifications=notification_mgr,
+        can_interrupt_fn=activity_monitor.can_interrupt,
+    )
 
     productivity_mgr = ProductivityManager(
         config=config,
@@ -190,6 +210,20 @@ def main() -> int:
 
     hub = ProductivityHub(config, focus_mgr, task_mgr, calendar_mgr, system_mon, wellbeing_mgr)
     hub.task_completed_by_user.connect(productivity_mgr.on_task_completed_by_user)
+
+    fun_mgr.kite_chase_requested.connect(activity_monitor.trigger_kite_chase)
+    activity_monitor.clipboard_shortcut_seen.connect(fun_mgr.on_clipboard_action)
+    wellbeing_mgr.stats_updated.connect(
+        lambda: fun_mgr.on_activity_streak(wellbeing_mgr.get_summary()["current_streak_seconds"])
+    )
+    focus_mgr.session_completed.connect(
+        lambda stype, _auto: fun_mgr.on_focus_completed(focus_mgr.last_completed_minutes)
+        if stype == "focus"
+        else None
+    )
+    productivity_mgr.stuck_helper_requested.connect(
+        lambda mins: QTimer.singleShot(450, lambda: StuckHelperDialog(stuck_mgr, mins).exec())
+    )
 
     # Wire state machine & 60 FPS activity monitor -> UI
     def _push_debug() -> None:
@@ -399,6 +433,9 @@ def main() -> int:
     def open_quick_task() -> None:
         QuickTaskDialog(task_mgr).exec()
 
+    def open_report_card() -> None:
+        DailyReportCardDialog(focus_mgr, task_mgr, wellbeing_mgr).exec()
+
     def on_settings_saved() -> None:
         personality_mgr.set_personality(str(config.get("personality", "active", "friendly")))
         activity_monitor.apply_config()
@@ -456,6 +493,7 @@ def main() -> int:
 
     tray.productivity_requested.connect(lambda: hub.open_tab(0))
     tray.quick_task_requested.connect(open_quick_task)
+    tray.report_card_requested.connect(open_report_card)
     tray.dnd_toggled.connect(toggle_dnd)
     tray.debug_overlay_toggled.connect(toggle_debug_overlay)
     tray.toggle_visibility_requested.connect(toggle_visibility)
@@ -464,6 +502,7 @@ def main() -> int:
 
     pet_window.productivity_requested.connect(lambda: hub.open_tab(0))
     pet_window.quick_task_requested.connect(open_quick_task)
+    pet_window.report_card_requested.connect(open_report_card)
     pet_window.dnd_toggled.connect(toggle_dnd)
     pet_window.debug_overlay_toggled.connect(toggle_debug_overlay)
     pet_window.hide_requested.connect(toggle_visibility)
@@ -474,6 +513,8 @@ def main() -> int:
         logger.info("Shutting down Pixel Cat...")
         activity_monitor.stop()
         env_monitor.stop()
+        fun_mgr.stop()
+        productivity_mgr.stop()
         notification_mgr.stop()
         focus_mgr.stop()
         task_mgr.stop()
@@ -512,6 +553,8 @@ def main() -> int:
         task_mgr.start()
         calendar_mgr.start()
         system_mon.start()
+        fun_mgr.start()
+        productivity_mgr.apply_exam_mood()
         sync_focus_mode()
         if focus_mgr.status != "idle" and pet_window.isVisible():
             pomodoro_hud.update_timer(

@@ -17,6 +17,19 @@ from utils.config_manager import ConfigManager
 logger = logging.getLogger("pixel_cat.calendar_manager")
 
 
+EXAM_KEYWORDS: tuple[str, ...] = (
+    "exam",
+    "viva",
+    "test",
+    "midterm",
+    "final",
+    "quiz",
+    "practical",
+    "assessment",
+    "submission",
+)
+
+
 def _unfold_ics_lines(raw_text: str) -> list[str]:
     """Unfold RFC 5545 folded lines (CRLF/LF followed by space or tab)."""
     normalized = raw_text.replace("\r\n", "\n").replace("\r", "\n")
@@ -48,6 +61,7 @@ class CalendarManager(QObject):
 
     events_changed = Signal()
     event_reminder_due = Signal(object)  # CalendarEvent
+    event_deleted = Signal(int)
 
     def __init__(
         self,
@@ -137,6 +151,7 @@ class CalendarManager(QObject):
 
     def delete_event(self, event_id: int) -> None:
         self._db.execute("DELETE FROM calendar_events WHERE id = ?", (event_id,))
+        self.event_deleted.emit(event_id)
         self.events_changed.emit()
 
     def today_events(self, now: Optional[datetime] = None) -> list[CalendarEvent]:
@@ -263,3 +278,33 @@ class CalendarManager(QObject):
                 self.event_reminder_due.emit(ev)
 
         return triggered
+
+    def upcoming_exams(self, now: Optional[datetime] = None) -> list[dict]:
+        """Return upcoming calendar events matching exam keywords with days_left and seriousness."""
+        dt_now = (now or datetime.now()).date()
+        results: list[dict] = []
+        for ev in self.upcoming_events(now=now, limit=60):
+            hay = f"{ev.title} {ev.description}".lower()
+            if not any(kw in hay for kw in EXAM_KEYWORDS):
+                continue
+            try:
+                ev_day = datetime.strptime(ev.event_date, "%Y-%m-%d").date()
+            except ValueError:
+                continue
+            days_left = (ev_day - dt_now).days
+            if days_left < 0:
+                continue
+            if days_left == 0:
+                seriousness = "critical"
+            elif days_left <= 3:
+                seriousness = "high"
+            elif days_left <= 7:
+                seriousness = "medium"
+            else:
+                seriousness = "low"
+            results.append({"event": ev, "days_left": days_left, "seriousness": seriousness})
+        return results
+
+    def next_exam_countdown(self, now: Optional[datetime] = None) -> Optional[dict]:
+        exams = self.upcoming_exams(now=now)
+        return exams[0] if exams else None

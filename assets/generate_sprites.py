@@ -670,6 +670,36 @@ def _make_effect_sprites(effects_dir: Path) -> None:
             _set(g, x, y, "Y" if idx == 0 else "W")
         _grid_to_image(g).save(effects_dir / f"bolt_{idx}.png", format="PNG")
 
+    # Steaming chai cup (Chai break)
+    for idx in range(2):
+        g = _new_grid(10, 10)
+        # Cup body + rim + handle
+        _rect(g, 2, 5, 6, 8, "W")
+        _rect(g, 3, 6, 5, 7, "F")
+        _set(g, 7, 6, "O")
+        _set(g, 7, 7, "O")
+        _rect(g, 2, 9, 6, 9, "O")
+        # Rising steam
+        steam_x = 3 if idx == 0 else 4
+        for sy in (2, 3):
+            _set(g, steam_x, sy, "W")
+            _set(g, steam_x + 2, sy - 1 if idx == 1 else sy, "G")
+        _grid_to_image(g).save(effects_dir / f"chai_{idx}.png", format="PNG")
+
+    # Festive diamond kite (Uttarayan)
+    for idx in range(2):
+        g = _new_grid(10, 10)
+        dx = 0 if idx == 0 else 1
+        for x, y in [(4 + dx, 1), (3 + dx, 2), (5 + dx, 2), (2 + dx, 3), (6 + dx, 3), (3 + dx, 4), (5 + dx, 4), (4 + dx, 5)]:
+            _set(g, x, y, "H")
+        for x, y in [(4 + dx, 2), (3 + dx, 3), (4 + dx, 3), (5 + dx, 3), (4 + dx, 4)]:
+            _set(g, x, y, "Y")
+        # Kite tail
+        _set(g, 4, 6, "B")
+        _set(g, 5 - idx, 7, "B")
+        _set(g, 4 + idx, 8, "B")
+        _grid_to_image(g).save(effects_dir / f"kite_{idx}.png", format="PNG")
+
 
 def _make_grooming_frames() -> list[Image.Image]:
     frames = []

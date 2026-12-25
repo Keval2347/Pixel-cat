@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QLabel,
     QProgressBar,
+    QPushButton,
     QVBoxLayout,
     QWidget,
 )
@@ -17,6 +18,7 @@ from PySide6.QtWidgets import (
 from core.focus_manager import FocusManager
 from core.task_manager import TaskManager
 from core.wellbeing_manager import WellbeingManager, format_duration_short
+from ui.report_card_window import DailyReportCardDialog
 
 
 class StatisticsWidget(QWidget):
@@ -67,6 +69,9 @@ class StatisticsWidget(QWidget):
             bars_layout.addRow(lbl, bar)
             self._day_bars.append((lbl, bar))
         root.addLayout(bars_layout)
+        self._btn_report_card = QPushButton("Open Daily Report Card...", self)
+        self._btn_report_card.clicked.connect(self.open_report_card)
+        root.addWidget(self._btn_report_card)
         root.addStretch()
 
         self._live_timer = QTimer(self)
@@ -137,3 +142,7 @@ class StatisticsWidget(QWidget):
             bar.setMaximum(peak)
             bar.setValue(bar_val)
             bar.setToolTip(f"{day_str}: Active {act_m} min | Focus {eff_focus} min")
+
+    def open_report_card(self) -> None:
+        dlg = DailyReportCardDialog(self._focus, self._tasks, self._wellbeing, self)
+        dlg.exec()

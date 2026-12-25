@@ -1,0 +1,20 @@
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Packaging / build outputs
+build/
+dist/
+*.spec
+
+# Runtime logs & local SQLite database
+logs/
+data/*.db
+data/*.db-wal
+data/*.db-shm
+
+# Local user/pet state & learned preferences
+config/*memory.json
+config/adaptive_prefs.json
